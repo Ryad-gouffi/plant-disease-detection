@@ -1,0 +1,140 @@
+{% extends "base.html" %}
+{% block title %}Diagnosis — PlantGuard{% endblock %}
+
+{% block content %}
+
+{% if diagnosis %}
+<div class="max-w-xl mx-auto">
+  <div class="mb-6">
+    <a href="/" class="text-sm text-gray-500 hover:text-green-600">← Back to dashboard</a>
+  </div>
+
+  <div class="bg-white rounded-2xl border border-gray-200 overflow-hidden">
+
+    <div class="p-6">
+      <!-- Status -->
+      <div class="flex items-center gap-3 mb-4">
+        <span class="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium
+          {% if diagnosis.status == 'done' %}bg-green-100 text-green-700
+          {% elif diagnosis.status == 'failed' %}bg-red-100 text-red-700
+          {% elif diagnosis.status == 'processing' %}bg-blue-100 text-blue-700
+          {% else %}bg-gray-100 text-gray-600{% endif %}">
+          {{ diagnosis.status }}
+        </span>
+        <span class="text-xs text-gray-400">ID #{{ diagnosis.id }}</span>
+      </div>
+
+      {% if diagnosis.status == 'done' %}
+      <h2 class="text-xl font-semibold text-gray-900 mb-1">{{ diagnosis.disease }}</h2>
+      <div class="flex items-center gap-2 mb-4">
+        <div class="flex-1 bg-gray-100 rounded-full h-2">
+          <div class="bg-green-500 h-2 rounded-full" style="width: {{ diagnosis.confidence }}%"></div>
+        </div>
+        <span class="text-sm text-gray-600 font-medium">{{ diagnosis.confidence }}%</span>
+      </div>
+      <p class="text-sm text-gray-500">
+        The model has identified this plant disease with {{ diagnosis.confidence }}% confidence.
+      </p>
+
+      {% elif diagnosis.status == 'failed' %}
+      <h2 class="text-lg font-medium text-red-600 mb-2">Processing failed</h2>
+      <p class="text-sm text-gray-500">{{ diagnosis.error_message }}</p>
+
+      {% else %}
+      <!-- Pending / processing — auto refresh -->
+      <h2 class="text-lg font-medium text-gray-700 mb-2">Processing your image...</h2>
+      <p class="text-sm text-gray-500 mb-4">This usually takes a few seconds.</p>
+      <div class="w-full bg-gray-100 rounded-full h-1.5 overflow-hidden">
+        <div class="bg-green-500 h-1.5 rounded-full animate-pulse w-2/3"></div>
+      </div>
+      <script>
+        setTimeout(() => location.reload(), 3000);
+      </script>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="mt-4 text-center">
+    <a href="/diagnose/" class="text-sm text-green-600 hover:underline">Run another diagnosis</a>
+  </div>
+</div>
+
+{% else %}
+<!-- ── Upload view ── -->
+<div class="max-w-xl mx-auto">
+  <div class="mb-6">
+    <a href="/" class="text-sm text-gray-500 hover:text-green-600">← Back to dashboard</a>
+  </div>
+
+  <div class="bg-white rounded-2xl border border-gray-200 p-8">
+    <h1 class="text-xl font-semibold text-gray-900 mb-1">New diagnosis</h1>
+    <p class="text-gray-500 text-sm mb-6">Upload a clear photo of the plant leaf</p>
+
+    <form method="POST" enctype="multipart/form-data" class="space-y-5">
+      {% csrf_token %}
+
+      <div id="drop-zone"
+        class="border-2 border-dashed border-gray-300 rounded-xl p-10 text-center cursor-pointer hover:border-green-400 transition-colors">
+        <div class="text-4xl mb-3">🌿</div>
+        <p class="text-sm text-gray-600 mb-1">Drag and drop or click to upload</p>
+        <p class="text-xs text-gray-400">JPG, PNG up to 10MB</p>
+        <input type="file" name="image" id="image-input" accept="image/*" required
+          class="hidden"/>
+        <p id="file-name" class="text-xs text-green-600 mt-2 hidden"></p>
+      </div>
+
+      <div id="preview-container" class="hidden">
+        <img id="preview" class="w-full rounded-xl object-cover max-h-48"/>
+      </div>
+
+      <button type="submit"
+        class="w-full bg-green-600 text-white py-3 rounded-xl text-sm font-medium hover:bg-green-700 transition-colors">
+        Analyse leaf
+      </button>
+    </form>
+  </div>
+</div>
+
+<script>
+  const dropZone = document.getElementById('drop-zone');
+  const input = document.getElementById('image-input');
+  const preview = document.getElementById('preview');
+  const previewContainer = document.getElementById('preview-container');
+  const fileName = document.getElementById('file-name');
+
+  dropZone.addEventListener('click', () => input.click());
+
+  dropZone.addEventListener('dragover', e => {
+    e.preventDefault();
+    dropZone.classList.add('border-green-500');
+  });
+
+  dropZone.addEventListener('dragleave', () => {
+    dropZone.classList.remove('border-green-500');
+  });
+
+  dropZone.addEventListener('drop', e => {
+    e.preventDefault();
+    dropZone.classList.remove('border-green-500');
+    input.files = e.dataTransfer.files;
+    showPreview(input.files[0]);
+  });
+
+  input.addEventListener('change', () => {
+    if (input.files[0]) showPreview(input.files[0]);
+  });
+
+  function showPreview(file) {
+    fileName.textContent = file.name;
+    fileName.classList.remove('hidden');
+    const reader = new FileReader();
+    reader.onload = e => {
+      preview.src = e.target.result;
+      previewContainer.classList.remove('hidden');
+    };
+    reader.readAsDataURL(file);
+  }
+</script>
+{% endif %}
+
+{% endblock %}

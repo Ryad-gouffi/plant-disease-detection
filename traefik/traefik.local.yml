@@ -1,0 +1,17 @@
+api:
+  dashboard: true
+  insecure: true
+
+entryPoints:
+  web:
+    address: ":80"
+
+providers:
+  docker:
+    endpoint: "npipe:////./pipe/docker_engine"
+    exposedByDefault: false
+    network: plant-disease-detection_platform-net
+    watch: true
+
+log:
+  level: DEBUG
